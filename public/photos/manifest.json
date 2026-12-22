@@ -1,3 +1,20 @@
 {
-  "photos": []
+  "photos": [
+    {
+      "treeId": "younggren-solem",
+      "personId": "bpPeder",
+      "file": "bishop-peder-schjelderup.jpg",
+      "caption": "Bishop Peder Jenssøn Schjelderup, oil on panel, c. 1761, by Sigvard Kildal. Tromsø Museum; photo Arnstein Rønning, CC BY-SA 3.0.",
+      "year": "c. 1761",
+      "primary": true
+    },
+    {
+      "treeId": "younggren-solem",
+      "personId": "reinhold",
+      "file": "reinhold-ziegler.jpg",
+      "caption": "Reinhold Ziegler, oil portrait, 1720s, by Peter Petersen Batta. Norsk portrettarkiv / Riksantikvaren, public domain.",
+      "year": "1720s",
+      "primary": true
+    }
+  ]
 }

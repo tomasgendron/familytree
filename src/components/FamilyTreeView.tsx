@@ -31,7 +31,8 @@ export function FamilyTreeView({
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const focus = layout === "fan" ? built.fan.get(tree.meta.anchorIds[0] ?? "") : built.pedigree.get(tree.meta.anchorIds[0] ?? "");
+    const focusId = selectedId || tree.meta.anchorIds[0] || "";
+    const focus = layout === "fan" ? built.fan.get(focusId) ?? built.fan.get(tree.meta.anchorIds[0] ?? "") : built.pedigree.get(focusId) ?? built.pedigree.get(tree.meta.anchorIds[0] ?? "");
     if (focus) {
       el.scrollLeft = Math.max(0, focus.x * zoom - el.clientWidth / 2);
       el.scrollTop = Math.max(0, focus.y * zoom - el.clientHeight / 2);
@@ -39,7 +40,7 @@ export function FamilyTreeView({
       el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
       el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
     }
-  }, [layout, zoom, tree.meta.id, tree.meta.anchorIds, built]);
+  }, [layout, zoom, tree.meta.id, tree.meta.anchorIds, built, selectedId]);
 
   const people = useMemo(() => new Map(tree.people.map((p) => [p.id, p])), [tree.people]);
   const selected = people.get(selectedId) ?? tree.people[0];
