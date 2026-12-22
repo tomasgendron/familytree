@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
 import { DirectoryView } from "./components/DirectoryView";
 import { FamilyTreeView } from "./components/FamilyTreeView";
+import { HighlightsView } from "./components/HighlightsView";
 import { MapView } from "./components/MapView";
 import { PhotoBackupModal } from "./components/PhotoBackupModal";
 import { PlaceholderTree } from "./components/PlaceholderTree";
 import { SourcesView } from "./components/SourcesView";
 import { TimelineView } from "./components/TimelineView";
 import { FAMILY_TREES, getTree, isTreePopulated } from "./data/trees";
+import { HIGHLIGHTS } from "./data/highlights";
 import { usePhotos } from "./hooks/usePhotos";
 
-type View = "tree" | "directory" | "timeline" | "places" | "sources";
+type View = "tree" | "directory" | "timeline" | "places" | "sources" | "highlights";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "tree", label: "Tree" },
@@ -17,6 +19,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "timeline", label: "Timeline" },
   { id: "places", label: "Places" },
   { id: "sources", label: "Sources" },
+  { id: "highlights", label: "Highlights" },
 ];
 
 export default function App() {
@@ -31,18 +34,29 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [backupOpen, setBackupOpen] = useState(false);
 
-  const switchTree = (id: string) => {
+  const applyTree = (id: string) => {
     const next = getTree(id);
     setTreeId(id);
-    setView("tree");
     setQuery("");
     setSelectedPerson(next.meta.defaultPersonId ?? next.people[0]?.id ?? "");
     setSelectedSource(next.meta.defaultSourceId ?? next.sources[0]?.id ?? "");
     setSelectedPlace(next.meta.defaultPlaceId ?? next.places[0]?.id ?? "");
+    return next;
+  };
+
+  const switchTree = (id: string) => {
+    applyTree(id);
+    setView("tree");
   };
 
   const openPerson = (id: string) => {
     setSelectedPerson(id);
+    setView("tree");
+  };
+
+  const openPersonOnTree = (nextTreeId: string, personId: string) => {
+    applyTree(nextTreeId);
+    setSelectedPerson(personId);
     setView("tree");
   };
 
@@ -62,6 +76,8 @@ export default function App() {
     return out.slice(0, 10);
   }, [query, populated, tree]);
 
+  const showNav = populated || view === "highlights";
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-[#d9cfc0] bg-[#fffdf8]/90 backdrop-blur">
@@ -69,8 +85,12 @@ export default function App() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="sans text-xs uppercase tracking-[0.22em] text-[#a8763e]">Four grandparent branches</p>
-              <h1 className="text-3xl text-[#2c3e50]">{tree.meta.title}</h1>
-              <p className="mt-1 max-w-3xl text-[#5d6b78]">{tree.meta.summary}</p>
+              <h1 className="text-3xl text-[#2c3e50]">{view === "highlights" ? "Historical Highlights" : tree.meta.title}</h1>
+              <p className="mt-1 max-w-3xl text-[#5d6b78]">
+                {view === "highlights"
+                  ? "Royalty, office, wars, and tidbits across Younggren & Solem, Anderson, Gendron, and Villeneuve, with surviving portraits and likenesses."
+                  : tree.meta.summary}
+              </p>
             </div>
             <button className="sans rounded-full border border-[#d9cfc0] bg-white px-4 py-2 text-sm" onClick={() => setBackupOpen(true)}>
               Photos Backup
@@ -95,9 +115,9 @@ export default function App() {
             })}
           </div>
 
-          {populated ? (
+          {showNav ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <nav className="sans flex flex-wrap gap-1 rounded-full bg-[#f6f1e8] p-1">
+              <nav className="sans flex flex-wrap gap-1 rounded-3xl bg-[#f6f1e8] p-1">
                 {VIEWS.map((item) => (
                   <button
                     key={item.id}
@@ -108,19 +128,22 @@ export default function App() {
                     {item.id === "sources" ? ` (${tree.sources.length})` : ""}
                     {item.id === "places" ? ` (${tree.places.length})` : ""}
                     {item.id === "directory" ? ` (${tree.people.length})` : ""}
+                    {item.id === "highlights" ? ` (${HIGHLIGHTS.length})` : ""}
                   </button>
                 ))}
               </nav>
-              <input
-                className="sans w-full max-w-sm rounded-full border border-[#d9cfc0] bg-white px-4 py-2 text-sm"
-                placeholder="Search people, places, records"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+              {view === "highlights" ? null : (
+                <input
+                  className="sans w-full max-w-sm rounded-full border border-[#d9cfc0] bg-white px-4 py-2 text-sm"
+                  placeholder="Search people, places, records"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
             </div>
           ) : null}
 
-          {results.length ? (
+          {results.length && view !== "highlights" ? (
             <div className="rounded-2xl border border-[#d9cfc0] bg-white p-2">
               {results.map((result) => (
                 <button
@@ -148,7 +171,9 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6">
-        {!populated ? (
+        {view === "highlights" ? (
+          <HighlightsView onOpenPerson={openPersonOnTree} />
+        ) : !populated ? (
           <PlaceholderTree tree={tree} />
         ) : view === "tree" ? (
           <FamilyTreeView tree={tree} selectedId={selectedPerson} onSelect={setSelectedPerson} photos={photos} />

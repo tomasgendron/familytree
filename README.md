@@ -1,6 +1,6 @@
 # Family Trees
 
-Interactive family-history site for four grandparent branches. The Younggren & Solem tree is fully populated; Andersson, Gendron, and Villeneuve are ready for data.
+Interactive family-history site for four grandparent branches: Younggren & Solem, Anderson, Gendron, and Villeneuve. A Historical Highlights tab collects royalty, office, wars, tidbits, and surviving portraits across all four trees.
 
 Live site (after GitHub Pages is enabled): [https://tomasgendron.github.io/familytree/](https://tomasgendron.github.io/familytree/)
 
@@ -33,23 +33,34 @@ This repository is public, so GitHub Pages works on the Free plan.
 
 The first deploy will not succeed until Pages is set to GitHub Actions.
 
-## Add or update a grandparent tree
+## Grandparent trees
 
 Each tree is a typed module:
 
 | Tree | File | Status |
 | --- | --- | --- |
 | Younggren & Solem | `src/data/trees/younggren-solem.ts` | complete |
-| Andersson | `src/data/trees/andersson.ts` | in-progress |
-| Gendron | `src/data/trees/gendron.ts` | planned |
-| Villeneuve | `src/data/trees/villeneuve.ts` | planned |
+| Anderson | `src/data/trees/andersson.ts` | complete |
+| Gendron | `src/data/trees/gendron.ts` | complete |
+| Villeneuve | `src/data/trees/villeneuve.ts` | complete |
 
 1. Edit the matching file under `src/data/trees/`.
 2. Keep the `FamilyTreeDataset` shape from `src/data/types.ts` (`meta`, `people`, `sources`, `places`, `timeline`, `research`, `methodology`).
 3. Set `meta.status` to `"in-progress"` or `"complete"` and fill `meta.anchorIds` / `meta.childIds` so the fan and pedigree layouts know the starting couple and their children.
 4. The registry in `src/data/trees/index.ts` already exports all four trees as `FAMILY_TREES`. Adding a fifth tree means creating a module and appending it to that array.
 
-Unpopulated trees show a placeholder that points back to the data file, so the UI does not need to change when records are added.
+The trees show deceased and historical people. Living siblings, grandchildren, and later descendants are omitted.
+
+## Historical Highlights
+
+The **Highlights** tab is shared across the four trees. It includes:
+
+- A gallery of six surviving portraits and likenesses, with museum, photographer, and license credits
+- 35 curated cards in Royalty & Courts, Bishops & Office, Wars & Military, and Historical Tidbits
+- Category and branch filters
+- Ancestor chips that open the matching tree and person profile
+
+Portrait files live in `public/portraits/` and are loaded with `import.meta.env.BASE_URL`, so they resolve under `/familytree/` on GitHub Pages.
 
 ## Photos
 
@@ -74,14 +85,14 @@ Visitor uploads stay in that browser. To publish photos with the site:
   "photos": [
     {
       "treeId": "younggren-solem",
-      "personId": "franz",
-      "file": "franz-younggren.jpg",
-      "caption": "Franz Younggren",
-      "year": "1930",
+      "personId": "bpPeder",
+      "file": "bishop-peder-schjelderup.jpg",
+      "caption": "Bishop Peder Jenssøn Schjelderup",
+      "year": "c. 1761",
       "primary": true
     }
   ]
 }
 ```
 
-The app loads the manifest with `import.meta.env.BASE_URL` and merges bundled photos with IndexedDB photos. An empty example manifest is already in the repository.
+The app loads the manifest with `import.meta.env.BASE_URL` and merges bundled photos with IndexedDB photos. Bishop Peder Jenssøn Schjelderup and Reinhold Ziegler already have bundled portraits.
