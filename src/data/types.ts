@@ -142,3 +142,53 @@ export interface PhotoBackupFile {
   exportedAt: string;
   photos: PhotoBackupRecord[];
 }
+
+export type StoryBranch = "family" | "younggren-solem" | "andersson" | "gendron" | "villeneuve";
+
+export interface FamilyStory {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  place: string;
+  branch: StoryBranch;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface StoredStoryPhoto {
+  id: string;
+  storyId: string;
+  caption: string;
+  mime: string;
+  blob: Blob;
+  createdAt: number;
+}
+
+export interface StoryBackupRecord {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  place: string;
+  branch: StoryBranch;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface StoryPhotoBackupRecord {
+  id: string;
+  storyId: string;
+  caption: string;
+  mime: string;
+  createdAt: number;
+  dataUrl: string;
+}
+
+export interface FamilyBackupFile {
+  version: 1 | 2;
+  exportedAt: string;
+  photos: PhotoBackupRecord[];
+  stories?: StoryBackupRecord[];
+  storyPhotos?: StoryPhotoBackupRecord[];
+}

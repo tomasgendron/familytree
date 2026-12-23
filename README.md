@@ -71,7 +71,18 @@ Click a person in the tree or directory to open the detail panel, then use **Pho
 - Mark a photo as the primary portrait to show it on the tree node and directory card.
 - Open a photo to view it full size, edit the caption or year, set the portrait, or delete it.
 
-**Photos Backup** in the header exports every locally stored photo and its metadata as JSON, and imports that file on another device or browser.
+**Family Backup** in the header exports locally stored person photos, family stories, and story photos as JSON, and imports that file on another device or browser. Older photo-only backup files still import.
+
+## Family Stories
+
+The **Stories** tab is shared across the four trees. It is for written stories, photos, or both that are not attached to one person.
+
+- Add a title, optional date or year, optional place or caption, and an optional family branch. The default is the whole family.
+- Text-only and photo-only items both work. No person is required.
+- Open a story to read the full text with line breaks kept, enlarge photos, edit the item, or delete it after confirmation.
+- Items are saved in this browser on this device. Use Family Backup to move them to another device.
+
+The app asks the browser for persistent storage when that API is available.
 
 ### Permanent photos for every visitor
 
