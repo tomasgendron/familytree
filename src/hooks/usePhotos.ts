@@ -80,9 +80,9 @@ export function usePhotos() {
     },
     exportBackup: exportPhotoBackup,
     importBackup: async (file: File) => {
-      const count = await importPhotoBackup(file);
+      const result = await importPhotoBackup(file);
       await refresh();
-      return count;
+      return result;
     },
   };
 }

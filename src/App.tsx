@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DirectoryView } from "./components/DirectoryView";
 import { FamilyTreeView } from "./components/FamilyTreeView";
 import { HighlightsView } from "./components/HighlightsView";
@@ -6,12 +6,15 @@ import { MapView } from "./components/MapView";
 import { PhotoBackupModal } from "./components/PhotoBackupModal";
 import { PlaceholderTree } from "./components/PlaceholderTree";
 import { SourcesView } from "./components/SourcesView";
+import { StoriesView } from "./components/StoriesView";
 import { TimelineView } from "./components/TimelineView";
 import { FAMILY_TREES, getTree, isTreePopulated } from "./data/trees";
 import { HIGHLIGHTS } from "./data/highlights";
 import { usePhotos } from "./hooks/usePhotos";
+import { useStories } from "./hooks/useStories";
+import { requestPersistentStorage } from "./lib/db";
 
-type View = "tree" | "directory" | "timeline" | "places" | "sources" | "highlights";
+type View = "tree" | "directory" | "timeline" | "places" | "sources" | "highlights" | "stories";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "tree", label: "Tree" },
@@ -20,10 +23,12 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "places", label: "Places" },
   { id: "sources", label: "Sources" },
   { id: "highlights", label: "Highlights" },
+  { id: "stories", label: "Stories" },
 ];
 
 export default function App() {
   const photos = usePhotos();
+  const stories = useStories();
   const [treeId, setTreeId] = useState(FAMILY_TREES[0].meta.id);
   const tree = getTree(treeId);
   const populated = isTreePopulated(tree);
@@ -33,6 +38,10 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState(tree.meta.defaultPlaceId ?? tree.places[0]?.id ?? "");
   const [query, setQuery] = useState("");
   const [backupOpen, setBackupOpen] = useState(false);
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   const applyTree = (id: string) => {
     const next = getTree(id);
@@ -76,7 +85,8 @@ export default function App() {
     return out.slice(0, 10);
   }, [query, populated, tree]);
 
-  const showNav = populated || view === "highlights";
+  const sharedView = view === "highlights" || view === "stories";
+  const showNav = populated || sharedView;
 
   return (
     <div className="min-h-screen">
@@ -85,15 +95,19 @@ export default function App() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="sans text-xs uppercase tracking-[0.22em] text-[#a8763e]">Four grandparent branches</p>
-              <h1 className="text-3xl text-[#2c3e50]">{view === "highlights" ? "Historical Highlights" : tree.meta.title}</h1>
+              <h1 className="text-3xl text-[#2c3e50]">
+                {view === "highlights" ? "Historical Highlights" : view === "stories" ? "Family Stories" : tree.meta.title}
+              </h1>
               <p className="mt-1 max-w-3xl text-[#5d6b78]">
                 {view === "highlights"
                   ? "Royalty, office, wars, and tidbits across Younggren & Solem, Anderson, Gendron, and Villeneuve, with surviving portraits and likenesses."
-                  : tree.meta.summary}
+                  : view === "stories"
+                    ? "Written stories and photos that belong to the whole family, saved in this browser on this device."
+                    : tree.meta.summary}
               </p>
             </div>
             <button className="sans rounded-full border border-[#d9cfc0] bg-white px-4 py-2 text-sm" onClick={() => setBackupOpen(true)}>
-              Photos Backup
+              Family Backup
             </button>
           </div>
 
@@ -129,10 +143,11 @@ export default function App() {
                     {item.id === "places" ? ` (${tree.places.length})` : ""}
                     {item.id === "directory" ? ` (${tree.people.length})` : ""}
                     {item.id === "highlights" ? ` (${HIGHLIGHTS.length})` : ""}
+                    {item.id === "stories" && stories.ready ? ` (${stories.stories.length})` : ""}
                   </button>
                 ))}
               </nav>
-              {view === "highlights" ? null : (
+              {sharedView ? null : (
                 <input
                   className="sans w-full max-w-sm rounded-full border border-[#d9cfc0] bg-white px-4 py-2 text-sm"
                   placeholder="Search people, places, records"
@@ -143,7 +158,7 @@ export default function App() {
             </div>
           ) : null}
 
-          {results.length && view !== "highlights" ? (
+          {results.length && !sharedView ? (
             <div className="rounded-2xl border border-[#d9cfc0] bg-white p-2">
               {results.map((result) => (
                 <button
@@ -173,6 +188,8 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-4 py-6">
         {view === "highlights" ? (
           <HighlightsView onOpenPerson={openPersonOnTree} />
+        ) : view === "stories" ? (
+          <StoriesView stories={stories} />
         ) : !populated ? (
           <PlaceholderTree tree={tree} />
         ) : view === "tree" ? (
@@ -188,7 +205,7 @@ export default function App() {
         )}
       </main>
 
-      {backupOpen ? <PhotoBackupModal photos={photos} onClose={() => setBackupOpen(false)} /> : null}
+      {backupOpen ? <PhotoBackupModal photos={photos} stories={stories} onClose={() => setBackupOpen(false)} /> : null}
     </div>
   );
 }

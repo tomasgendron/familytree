@@ -1,32 +1,7 @@
-import type { PhotoBackupFile, PhotoManifest, StoredPhoto } from "../data/types";
+import type { FamilyBackupFile, PhotoManifest, StoredPhoto } from "../data/types";
 import { blobToDataUrl, compressImage, dataUrlToBlob } from "./compress";
-
-const DB_NAME = "familytree-photos";
-const STORE = "photos";
-const DB_VERSION = 1;
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        const store = db.createObjectStore(STORE, { keyPath: "id" });
-        store.createIndex("treePerson", ["treeId", "personId"], { unique: false });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function txDone(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
-}
+import { openDb, PHOTO_STORE as STORE, txDone } from "./db";
+import { isStoryBranch, listStories, listStoryPhotos, putStory, putStoryPhoto } from "./stories";
 
 export async function listLocalPhotos(): Promise<StoredPhoto[]> {
   const db = await openDb();
@@ -112,7 +87,7 @@ export async function updatePhotoMeta(id: string, caption: string, year: string)
   await putPhoto({ ...photo, caption, year });
 }
 
-export async function exportPhotoBackup(): Promise<PhotoBackupFile> {
+export async function exportPhotoBackup(): Promise<FamilyBackupFile> {
   const photos = await listLocalPhotos();
   const records = [];
   for (const photo of photos) {
@@ -128,15 +103,43 @@ export async function exportPhotoBackup(): Promise<PhotoBackupFile> {
       dataUrl: await blobToDataUrl(photo.blob),
     });
   }
-  return { version: 1, exportedAt: new Date().toISOString(), photos: records };
+  const stories = await listStories();
+  const storyPhotos = await listStoryPhotos();
+  const storyPhotoRecords = [];
+  for (const photo of storyPhotos) {
+    storyPhotoRecords.push({
+      id: photo.id,
+      storyId: photo.storyId,
+      caption: photo.caption,
+      mime: photo.mime,
+      createdAt: photo.createdAt,
+      dataUrl: await blobToDataUrl(photo.blob),
+    });
+  }
+  return {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    photos: records,
+    stories: stories.map((story) => ({
+      id: story.id,
+      title: story.title,
+      body: story.body,
+      date: story.date,
+      place: story.place,
+      branch: story.branch,
+      createdAt: story.createdAt,
+      updatedAt: story.updatedAt,
+    })),
+    storyPhotos: storyPhotoRecords,
+  };
 }
 
-export async function importPhotoBackup(file: File): Promise<number> {
-  const parsed = JSON.parse(await file.text()) as PhotoBackupFile;
-  if (parsed.version !== 1 || !Array.isArray(parsed.photos)) {
-    throw new Error("Unrecognized photo backup file");
+export async function importPhotoBackup(file: File): Promise<{ photos: number; stories: number; storyPhotos: number }> {
+  const parsed = JSON.parse(await file.text()) as FamilyBackupFile;
+  if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.photos)) {
+    throw new Error("Unrecognized backup file");
   }
-  let count = 0;
+  let photos = 0;
   for (const record of parsed.photos) {
     const blob = await dataUrlToBlob(record.dataUrl);
     await putPhoto({
@@ -151,9 +154,40 @@ export async function importPhotoBackup(file: File): Promise<number> {
       createdAt: record.createdAt || Date.now(),
       source: "local",
     });
-    count += 1;
+    photos += 1;
   }
-  return count;
+
+  let stories = 0;
+  let storyPhotos = 0;
+  if (parsed.version === 2) {
+    for (const record of parsed.stories ?? []) {
+      await putStory({
+        id: record.id,
+        title: record.title ?? "",
+        body: record.body ?? "",
+        date: record.date ?? "",
+        place: record.place ?? "",
+        branch: isStoryBranch(record.branch) ? record.branch : "family",
+        createdAt: record.createdAt || Date.now(),
+        updatedAt: record.updatedAt || Date.now(),
+      });
+      stories += 1;
+    }
+    for (const record of parsed.storyPhotos ?? []) {
+      const blob = await dataUrlToBlob(record.dataUrl);
+      await putStoryPhoto({
+        id: record.id,
+        storyId: record.storyId,
+        caption: record.caption ?? "",
+        mime: record.mime || blob.type || "image/jpeg",
+        blob,
+        createdAt: record.createdAt || Date.now(),
+      });
+      storyPhotos += 1;
+    }
+  }
+
+  return { photos, stories, storyPhotos };
 }
 
 export async function loadBundledPhotos(): Promise<StoredPhoto[]> {
